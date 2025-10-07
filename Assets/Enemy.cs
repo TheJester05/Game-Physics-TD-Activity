@@ -5,6 +5,18 @@ using UnityEngine;
 public class Enemy : MonoBehaviour
 {
     public float health = 100f;
+    public float moveSpeed = 2f;
+    public Transform target; 
+
+    void Update()
+    {
+        if (target == null) return;
+
+        
+        Vector3 direction = (target.position - transform.position).normalized;
+        transform.position += direction * moveSpeed * Time.deltaTime;
+    }
+
     public void TakeDmg(float amount)
     {
         health -= amount;
@@ -12,16 +24,5 @@ public class Enemy : MonoBehaviour
         {
             Destroy(gameObject);
         }
-    }
-    // Start is called before the first frame update
-    void Start()
-    {
-        
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
     }
 }

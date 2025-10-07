@@ -5,58 +5,84 @@ using System.Linq;
 
 public class Tower : MonoBehaviour
 {
-    public float cInterval = 2.5f;
-    public float vRange = 10f;
-    public Transform head;
+    public float cInterval = 0.5f; // check every half second for enemies
+    public float vRange = 15f; // detection range
     public LayerMask eLayer;
+    public float attackRate = 2f; // attacks per second
+    public float damage = 25f;
+
     private Transform cTarget;
-    // Start is called before the first frame update
+    private float attackTimer;
+
     void Start()
     {
         StartCoroutine(CheckForEnemies());
-
     }
+
     IEnumerator CheckForEnemies()
     {
         while (true)
         {
-            yield return new WaitForSeconds(cInterval);
             FindNearestEnemy();
+            yield return new WaitForSeconds(cInterval);
         }
     }
-    
+
     void FindNearestEnemy()
     {
-        Collider[]hits = Physics.OverlapSphere(transform.position, vRange, eLayer);
-        if (hits.Length == 0 )
+        Collider[] hits = Physics.OverlapSphere(transform.position, vRange, eLayer);
+        if (hits.Length == 0)
         {
             cTarget = null;
             return;
         }
+
+        // Find the closest enemy
         Transform nearest = hits
             .Select(h => h.transform)
             .OrderBy(t => Vector3.Distance(transform.position, t.position))
             .First();
-        cTarget = nearest;
 
+        cTarget = nearest;
     }
-    // Update is called once per frame
+
     void Update()
     {
-        if (cTarget != null)
+        if (cTarget == null) return;
+
+        // Drop target if out of range
+        if (Vector3.Distance(transform.position, cTarget.position) > vRange)
         {
-            if(Vector3.Distance(transform.position, cTarget.position) > vRange)
-            {
-                cTarget = null;
-                FindNearestEnemy() ;
-                return;
-            }
-            Vector3 direction = cTarget.position - transform.position;
-            Quaternion lookRotation = Quaternion.LookRotation(direction);
-            if (head != null)
-                head.rotation = Quaternion.Lerp(head.rotation, lookRotation, Time.deltaTime * 5f);
+            cTarget = null;
+            return;
+        }
+
+        // Attack logic
+        attackTimer -= Time.deltaTime;
+        if (attackTimer <= 0f)
+        {
+            Attack();
+            attackTimer = 1f / attackRate;
         }
     }
+
+    void Attack()
+    {
+        if (cTarget == null) return;
+
+        Enemy enemy = cTarget.GetComponent<Enemy>();
+        if (enemy != null)
+        {
+            enemy.TakeDmg(damage);
+
+            // If the enemy was destroyed, clear target
+            if (enemy == null || enemy.Equals(null))
+            {
+                cTarget = null;
+            }
+        }
+    }
+
     void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.yellow;
